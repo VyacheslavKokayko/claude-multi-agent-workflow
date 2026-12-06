@@ -1,28 +1,33 @@
-# code-quality plugin
+# api-quality
 
-A Claude Code plugin that bundles a multi-agent code quality workflow.
+A Claude Code plugin that runs a multi-agent code quality workflow on an Express API.
 
-| Piece | Name |
-|---|---|
-| Subagent (read-only) | `code-reviewer` |
-| Subagent (writes tests) | `test-writer` |
-| Command | `/code-quality:quality-check` |
-| Skill | `api-conventions` |
-| Hook | PostToolUse lint on `Edit`/`Write` of `.js` files |
+## What is inside
+
+| Component | Name | Purpose |
+|---|---|---|
+| Subagent | `api-reviewer` | Read-only reviewer (Read, Grep, Glob) |
+| Subagent | `test-writer` | Writes and runs tests (can edit files) |
+| Command | `/api-quality:quality-check` | Runs both agents as a workflow |
+| Skill | `express-route-conventions` | Project conventions for routes |
+| Hook | `PostToolUse` on Write/Edit | Syntax-checks edited `.js` files |
 
 ## Install
 
 ```
-/plugin marketplace add <your-github-user>/<your-repo>
-/plugin install code-quality@code-quality-marketplace
+/plugin marketplace add VyacheslavKokayko/claude-multi-agent-workflow
+/plugin install api-quality@api-quality-marketplace
 ```
 
-## Try locally
+## Use
+
+```
+/api-quality:quality-check course-api/
+```
+
+## Local testing
 
 ```
 cd course-api && npm install && cd ..
 claude --plugin-dir .
-/code-quality:quality-check course-api
 ```
-
-Use `/reload-plugins` after editing plugin files. See `NOTES.md` for design decisions.

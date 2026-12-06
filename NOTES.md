@@ -1,24 +1,33 @@
 # NOTES
 
-## What it does and how to install
-`code-quality` reviews the Express API in `course-api/`, runs lint and tests, then writes tests for the gaps found.
-It ships two subagents (`code-reviewer`, `test-writer`), the `/code-quality:quality-check` command, an
-`api-conventions` skill and a hook that lints `.js` files after every edit.
+## What the plugin does and how to install it
+
+`api-quality` reviews an Express API with two read-only reviewers running in
+parallel, then hands their findings to a test-writing agent. A hook syntax-checks
+every JavaScript file Claude edits, and a skill documents the route conventions.
 
 Install:
+
 ```
-/plugin marketplace add <your-github-user>/<your-repo>
-/plugin install code-quality@code-quality-marketplace
+/plugin marketplace add VyacheslavKokayko/claude-multi-agent-workflow
+/plugin install api-quality@api-quality-marketplace
 ```
+
+Run it with `/api-quality:quality-check course-api/`.
 
 ## Scoping decision
-`code-reviewer` only gets `Read, Grep, Glob`: a reviewer must never change the code it judges, and without
-Write/Edit/Bash this is enforced by the tool list, not just by the prompt. It runs on `opus` because
-finding subtle bugs is the hardest job in the workflow. `test-writer` needs `Write, Edit, Bash` (to create and run
-tests) but runs on the cheaper `sonnet`, because writing tests that copy existing patterns is more mechanical.
 
-## Parallel vs. sequential
-Step 1 runs two reviewers (`routes/`, `db/`), `npm run lint` and `npm test` in parallel: none of them depends on
-another's output and none writes files, so running together is safe and faster. Step 2 (`test-writer`) runs
-only after Step 1, because it needs the reviewers' "untested behaviour" lists and the test results to know
-what to write. Step 3 re-runs the tests sequentially, because it must see the files `test-writer` just created.
+`api-reviewer` only gets `Read, Grep, Glob`. A reviewer that can edit files would
+be tempted to fix things itself, which hides the problems from the user and mixes
+review with changes. Read-only tools make it safe to run several reviewers at the
+same time. `test-writer` is the only agent with `Write, Edit, Bash`, because it
+must create test files and run the suite. Both use `sonnet`: finding security and
+validation problems needs real judgement, and writing correct tests does too.
+
+## Orchestration decision
+
+The two reviewers run in parallel because they look at different parts of the
+code (routes vs data layer and tests), read-only, and do not need each other's
+output, so running together saves time. `test-writer` runs after them because it
+needs the merged list of findings and untested routes. Starting it earlier would
+mean writing tests without knowing what to test.

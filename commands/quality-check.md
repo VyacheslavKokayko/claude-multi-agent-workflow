@@ -1,28 +1,21 @@
 ---
-description: Run the full code-quality workflow on course-api (parallel review, lint and tests, then test-writing for gaps)
-argument-hint: "[path, default course-api]"
+description: Run the api-quality workflow - parallel review of the API, then tests for the findings
+argument-hint: [path to API, default course-api/]
 ---
 
-Run a code-quality workflow on `$ARGUMENTS` (use `course-api` if no argument is given).
+Run the api-quality workflow on `$ARGUMENTS` (use `course-api/` if no path is given).
 
-## Step 1 — in parallel (independent work, start all of it at once in a single message)
-- Launch the `code-reviewer` subagent on the `routes/` directory.
-- Launch another `code-reviewer` subagent on the `db/` directory.
-- Run `npm run lint` in the target directory with Bash.
-- Run `npm test` in the target directory with Bash.
+**Step 1 - parallel.** In a single message, launch these two `api-reviewer`
+subagents at the same time. They do not depend on each other:
+- Reviewer A: the route handlers and request validation.
+- Reviewer B: the data layer, error handling and existing tests.
 
-Wait until all four have finished.
+**Step 2 - sequential.** Wait until both reviewers have finished. Merge their
+findings into one list, remove duplicates and sort by severity.
 
-## Step 2 — sequential (depends on Step 1)
-Combine the reviewers' "Untested behaviour" lists and any failing or missing tests from the test run
-into one list of coverage gaps. Then launch the `test-writer` subagent once, passing that list,
-and ask it to add tests for the gaps.
+**Step 3 - dependent.** Pass the merged list of high and medium findings and the
+untested routes to the `test-writer` subagent. It needs the reviewers' results,
+so it must not start earlier.
 
-## Step 3 — sequential (depends on Step 2)
-Run `npm test` again and report:
-1. review findings grouped by severity,
-2. lint result,
-3. tests before vs. after,
-4. anything the new tests revealed that still needs a human decision.
-
-Do not modify application code yourself.
+**Step 4.** Print a short final report: findings by severity, tests added, and
+the test run result. Do not change application code yourself.
